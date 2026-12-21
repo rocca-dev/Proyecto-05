@@ -1,0 +1,4 @@
+build/*.o
+build/adivinanza
+data/puntos.txt
+/.vs
