@@ -13,7 +13,8 @@ section .data
     ruta_derrota db "recursos/derrota.wav", 0
     argv_victoria dq ruta_reproductor, argumento_silencioso, ruta_victoria, 0
     argv_derrota dq ruta_reproductor, argumento_silencioso, ruta_derrota, 0
-    entorno_vacio dq 0
+    env_xdg db "XDG_RUNTIME_DIR=/run/user/1000", 0
+    entorno_audio dq env_xdg, 0
 
 section .text
 global reproducir_sonido
@@ -48,7 +49,7 @@ reproducir_sonido:
 .usar_derrota:
     lea     rsi, [rel argv_derrota]
 .ejecutar:
-    lea     rdx, [rel entorno_vacio]
+    lea     rdx, [rel entorno_audio]
     syscall                        ; Si no existe aplay, execve falla en el hijo.
     mov     eax, SYS_EXIT
     mov     edi, 127
@@ -57,3 +58,4 @@ reproducir_sonido:
     mov     eax, ESTADO_ERROR
     pop     r12
     ret
+
