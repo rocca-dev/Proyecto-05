@@ -39,6 +39,7 @@ extern escribir, validar_rango, generar_aleatorio, imprimir_entero
 extern leer_entero_rango, leer_entero_tiempo, tiempo_actual_ms, registrar_partida
 extern advertir_error_guardado
 extern reproducir_sonido
+extern mostrar_numero_intento, esperar_enter
 
 ; jugar_contrareloj() -> RAX=ESTADO_OK si gana o se agota el tiempo.
 ; RBX objetivo, R12 inferior, R13 superior, R14 semilla, R15 deadline,
@@ -99,6 +100,9 @@ jugar_contrareloj:
 .ronda:
     mov     rdi, r15
     call    mostrar_restante
+    mov     rdi, rbp
+    inc     rdi
+    call    mostrar_numero_intento
     lea     rdi, [rel p_intento]
     mov     esi, p_intento_len
     mov     rdx, r12
@@ -154,6 +158,14 @@ jugar_contrareloj:
     lea     rdi, [rel salto]
     mov     esi, 1
     call    escribir
+    lea     rdi, [rel msg_objetivo]
+    mov     esi, msg_objetivo_len
+    call    escribir
+    mov     rdi, rbx
+    call    imprimir_entero
+    lea     rdi, [rel salto]
+    mov     esi, 1
+    call    escribir
     mov     rdi, r15
     call    segundos_restantes
     mov     edi, 'T'
@@ -196,6 +208,14 @@ jugar_contrareloj:
     lea     rdi, [rel salto]
     mov     esi, 1
     call    escribir
+    lea     rdi, [rel msg_objetivo]
+    mov     esi, msg_objetivo_len
+    call    escribir
+    mov     rdi, rbx
+    call    imprimir_entero
+    lea     rdi, [rel salto]
+    mov     esi, 1
+    call    escribir
     mov     edi, 'T'
     mov     rsi, rbp
     xor     edx, edx
@@ -210,6 +230,7 @@ jugar_contrareloj:
     lea     rdi, [rel reset_color]
     mov     esi, 4
     call    escribir
+    call    esperar_enter
     xor     eax, eax
     add     rsp, 8
     pop     r15

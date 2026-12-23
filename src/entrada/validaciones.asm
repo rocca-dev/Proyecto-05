@@ -9,10 +9,15 @@ section .bss
 section .data
     error_numero db "Entrada invalida; intenta de nuevo.", 10
     error_numero_len equ $ - error_numero
+    texto_intento db "Intento: "
+    texto_intento_len equ $ - texto_intento
+    texto_enter db "Presione ENTER para continuar..."
+    texto_enter_len equ $ - texto_enter
+    salto_linea db 10
 
 section .text
 global escribir, leer_linea, parsear_entero, validar_rango
-global leer_entero_rango, imprimir_entero
+global leer_entero_rango, imprimir_entero, mostrar_numero_intento, esperar_enter
 
 ; escribir(RDI=puntero, RSI=longitud) -> RAX=0 o error negativo.
 ; Repite write ante escrituras parciales. R8/R9 son temporales caller-saved.
@@ -238,5 +243,33 @@ imprimir_entero:
     call    escribir
     pop     r13
     pop     r12
+    pop     rbx
+    ret
+
+; mostrar_numero_intento(RDI=n) imprime el ordinal de la siguiente jugada.
+mostrar_numero_intento:
+    push    rbx
+    mov     rbx, rdi
+    lea     rdi, [rel texto_intento]
+    mov     esi, texto_intento_len
+    call    escribir
+    ; RBX conserva el ordinal mientras las rutinas de salida usan RDI/RSI.
+    mov     rdi, rbx
+    call    imprimir_entero
+    lea     rdi, [rel salto_linea]
+    mov     esi, 1
+    call    escribir
+    pop     rbx
+    ret
+
+; esperar_enter() conserva visibles los mensajes finales hasta que llegue una línea.
+esperar_enter:
+    push    rbx
+    lea     rdi, [rel texto_enter]
+    mov     esi, texto_enter_len
+    call    escribir
+    lea     rdi, [rel buffer_numero]
+    mov     esi, TAM_BUFFER_ENTRADA
+    call    leer_linea
     pop     rbx
     ret

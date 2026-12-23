@@ -11,7 +11,7 @@ make
 
 | Caso | Entradas / acciones | Resultado esperado |
 |---|---|---|
-| Objetivo fijo | inferior `7`, superior `7`, semilla `123`, intento `7` | Acierto en 1 intento; objetivo 7 |
+| Objetivo fijo | inferior `7`, superior `7`, semilla `123`, intento `7` y luego Enter | Acierto en 1 intento; muestra objetivo 7 y espera Enter |
 | Pistas | rango `1..20`; probar un valor menor y otro mayor que el secreto, luego acertar | Pistas mayor/menor; cuenta solo intentos dentro de rango |
 | Rango invertido | inferior `20`, superior `10`, luego superior `30` | Repite solicitud del superior y continúa |
 | Semilla fuera de límite | semilla `2147483648`, luego `5` | Rechaza la primera y vuelve a pedirla |

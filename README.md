@@ -67,6 +67,7 @@ El numero secreto es mayor.
 Tu intento: ...
 Correcto. Intentos: 2
 Numero generado: 8
+Presione ENTER para continuar...
 ```
 
 El objetivo concreto cambia con `RDTSC`; las entradas y salidas anteriores ilustran el flujo, no una partida ejecutada en este entorno.
@@ -110,7 +111,7 @@ La implementación usa syscalls Linux directas y no enlaza libc. Para `clock_get
 4. En contrarreloj, medir tiempo con reloj monotónico y comprobar entrada con espera no bloqueante/`poll` para que el vencimiento se detecte durante la espera.
 5. En desafío, detenerse al acertar o alcanzar el máximo de intentos.
 6. Mostrar resultado; cada modo persiste sus resultados registrados en `data/puntos.txt` (Clásico registra la victoria; Desafío y Contrarreloj registran victoria o derrota).
-7. La opción 4 carga, valida, ordena y colorea registros; la opción 0 termina.
+7. La opción 4 carga, valida, ordena y colorea registros; la opción 5 termina.
 
 Clásico repite intentos válidos hasta acertar y da pistas de mayor/menor. Desafío termina al acertar o alcanzar el máximo configurado (1–1 000 000). Contrarreloj fija un límite de 1–86 400 segundos después de la configuración; `poll` y `CLOCK_MONOTONIC` evitan que la espera del intento bloquee el timeout.
 
@@ -122,7 +123,7 @@ Clásico repite intentos válidos hasta acertar y da pistas de mayor/menor. Desa
 
 Cada línea usa `modalidad;intentos;metrica;inferior;superior;resultado;epoch_utc`. El último campo contiene segundos Unix UTC, una fecha/hora precisa y portable que se puede convertir a texto con `date -u -d @<epoch>`. El lector acepta hasta 4096 bytes y 25 registros válidos; descarta líneas mal formadas. Si `puntos.txt` falta, la lista se considera vacía.
 
-La clasificación agrupa primero por modalidad. Dentro de cada grupo muestra victorias antes que derrotas y luego ordena por menos intentos. En Contrarreloj, a igualdad de intentos, más segundos restantes gana el desempate. Los segundos nunca se comparan con intentos de otro modo. El mejor registro de cada modalidad se muestra verde, los intermedios amarillos y el peor rojo.
+La clasificación se ordena globalmente por intentos ascendentes. En empate pone victorias antes que derrotas, después ordena por modalidad; si siguen empatados en Contrarreloj, más segundos restantes gana. Los segundos no se comparan con intentos. El primer registro se marca verde con “MEJOR PUNTAJE”, los intermedios amarillos y el último rojo con “PEOR PUNTAJE”. La fila imprime modalidad, intentos, promedio con sufijo `i` o segundos con sufijo `s`, fecha UTC legible, rango y resultado.
 
 ## Interfaz y sonidos
 
@@ -132,7 +133,7 @@ El menú usa secuencias ANSI y un marco ASCII. Las partidas reproducen los WAV d
 
 El análisis ampliado está en [docs/manejo_memoria.md](docs/manejo_memoria.md). En esta implementación, `.data` contiene mensajes, colores y rutas; `.bss` reserva buffers y registros temporales; `.text` contiene procedimientos. El stack conserva direcciones de retorno y registros preservados alrededor de `CALL`/`RET`; `RSP` es su tope. Se guardan registros como `RBX`, `RBP` y `R12–R15` cuando las rutinas los usan, y se mantiene alineación de 16 bytes antes de llamadas ABI.
 
-Ejemplo del código real: `buffer_numero` reserva 128 bytes; `leer_entero_rango` permite hasta 127 caracteres y deja un byte para NUL. `buffer_archivo` reserva 4096 bytes y `registros` reserva `25 × 48 = 1200` bytes. Son memoria del proceso y desaparecen al terminar. `data/puntos.txt` es un archivo persistente en disco, manejado con descriptor `openat`/`read`/`write`/`close`.
+Ejemplo del código real: `buffer_numero` reserva 128 bytes; `leer_entero_rango` permite hasta 127 caracteres y deja un byte para NUL. `buffer_archivo` reserva 4096 bytes, `registros` reserva `25 × 48 = 1200` bytes y el formato de fecha usa 2 bytes reutilizables. Son memoria del proceso y desaparecen al terminar. `data/puntos.txt` es un archivo persistente en disco, manejado con descriptor `openat`/`read`/`write`/`close`.
 
 ## Etapas y verificación
 

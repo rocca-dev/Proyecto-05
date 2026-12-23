@@ -30,10 +30,42 @@ section .data
     etiqueta_fecha db " epoch_utc="
     etiqueta_fecha_len equ $ - etiqueta_fecha
     nueva_linea db 10
+    prefijo_mejor db "MEJOR PUNTAJE: "
+    prefijo_mejor_len equ $ - prefijo_mejor
+    prefijo_peor db "PEOR PUNTAJE: "
+    prefijo_peor_len equ $ - prefijo_peor
+    modo_c db "Modo Clasico - "
+    modo_c_len equ $ - modo_c
+    modo_d db "Modo Desafio - "
+    modo_d_len equ $ - modo_d
+    modo_t db "Modo Contrarreloj - "
+    modo_t_len equ $ - modo_t
+    campo_intentos db "Intentos: "
+    campo_intentos_len equ $ - campo_intentos
+    campo_promedio db " - Promedio: "
+    campo_promedio_len equ $ - campo_promedio
+    sufijo_intentos db "i"
+    sufijo_segundos db "s"
+    campo_fecha db " - Fecha: "
+    campo_fecha_len equ $ - campo_fecha
+    campo_rango db " - Rango: "
+    campo_rango_len equ $ - campo_rango
+    campo_resultado db " - Resultado: "
+    campo_resultado_len equ $ - campo_resultado
+    texto_ganada db "Ganada"
+    texto_ganada_len equ $ - texto_ganada
+    texto_perdida db "Perdida"
+    texto_perdida_len equ $ - texto_perdida
+    separador_guion db "-"
+    separador_barra db "/"
+    separador_dos_puntos db ":"
+    espacio db " "
+    mes_dias db 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31
 
 section .bss
     registros resb MAX_REGISTROS * TAM_REGISTRO_MEMORIA
     cantidad_registros resq 1
+    buffer_dos_digitos resb 2
 
 section .text
 global mostrar_puntuaciones, cargar_registros_parseados, advertir_error_guardado
@@ -211,7 +243,7 @@ leer_campo:
     pop     rbx
     ret
 
-; mostrar_puntuaciones() carga, valida, ordena y colorea cada grupo independiente.
+; mostrar_puntuaciones() ordena globalmente por intentos y colorea extremos.
 mostrar_puntuaciones:
     push    rbx
     push    r12
@@ -223,21 +255,72 @@ mostrar_puntuaciones:
     je      .error_lista
     test    rax, rax
     jz      .vacio
+    mov     r12, rax                ; Cantidad total de registros válidos.
     lea     rdi, [rel registros]
-    mov     rsi, rax
+    mov     rsi, r12
     call    ordenar_registros
-    mov     dil, 'C'
-    lea     rsi, [rel titulo_clasico]
-    mov     edx, titulo_clasico_len
-    call    mostrar_grupo
-    mov     dil, 'D'
-    lea     rsi, [rel titulo_desafio]
-    mov     edx, titulo_desafio_len
-    call    mostrar_grupo
-    mov     dil, 'T'
-    lea     rsi, [rel titulo_reloj]
-    mov     edx, titulo_reloj_len
-    call    mostrar_grupo
+
+    lea     rdi, [rel prefijo_mejor]
+    mov     esi, prefijo_mejor_len
+    call    escribir
+    lea     rdi, [rel color_verde]
+    mov     esi, 5
+    call    escribir
+    lea     rdi, [rel registros]
+    call    imprimir_registro
+    lea     rdi, [rel reset_color]
+    mov     esi, 4
+    call    escribir
+
+    cmp     r12, 1
+    je      .unico_peor             ; Un registro ocupa ambos extremos.
+    mov     r13, 1                  ; Los intermedios empiezan en índice 1.
+.siguiente_intermedio:
+    lea     rax, [r12 - 1]
+    cmp     r13, rax
+    jae     .mostrar_peor
+    lea     rdi, [rel color_amarillo]
+    mov     esi, 5
+    call    escribir
+    mov     rax, r13
+    imul    rax, TAM_REGISTRO_MEMORIA
+    lea     rdi, [rel registros]
+    add     rdi, rax
+    call    imprimir_registro
+    lea     rdi, [rel reset_color]
+    mov     esi, 4
+    call    escribir
+    inc     r13
+    jmp     .siguiente_intermedio
+.mostrar_peor:
+    lea     rdi, [rel prefijo_peor]
+    mov     esi, prefijo_peor_len
+    call    escribir
+    lea     rdi, [rel color_rojo]
+    mov     esi, 5
+    call    escribir
+    lea     rax, [r12 - 1]
+    imul    rax, TAM_REGISTRO_MEMORIA
+    lea     rdi, [rel registros]
+    add     rdi, rax
+    call    imprimir_registro
+    lea     rdi, [rel reset_color]
+    mov     esi, 4
+    call    escribir
+    xor     eax, eax
+    jmp     .salida_lista
+.unico_peor:
+    lea     rdi, [rel prefijo_peor]
+    mov     esi, prefijo_peor_len
+    call    escribir
+    lea     rdi, [rel color_rojo]
+    mov     esi, 5
+    call    escribir
+    lea     rdi, [rel registros]
+    call    imprimir_registro
+    lea     rdi, [rel reset_color]
+    mov     esi, 4
+    call    escribir
     xor     eax, eax
     jmp     .salida_lista
 .vacio:
@@ -265,126 +348,204 @@ advertir_error_guardado:
     mov     esi, error_archivo_len
     jmp     escribir
 
-; mostrar_grupo(RDI=modalidad, RSI=título, RDX=longitud).
-mostrar_grupo:
-    push    rbp
+; imprimir_registro(RDI=registro) genera la fila legible solicitada.
+imprimir_registro:
+    push    rbx
+    mov     rbx, rdi
+    cmp     byte [rbx + REC_MODALIDAD], 'C'
+    je      .modo_clasico
+    cmp     byte [rbx + REC_MODALIDAD], 'D'
+    je      .modo_desafio
+    lea     rdi, [rel modo_t]
+    mov     esi, modo_t_len
+    jmp     .imprimir_modo
+.modo_clasico:
+    lea     rdi, [rel modo_c]
+    mov     esi, modo_c_len
+    jmp     .imprimir_modo
+.modo_desafio:
+    lea     rdi, [rel modo_d]
+    mov     esi, modo_d_len
+.imprimir_modo:
+    call    escribir
+    lea     rdi, [rel campo_intentos]
+    mov     esi, campo_intentos_len
+    call    escribir
+    mov     rdi, [rbx + REC_INTENTOS]
+    call    imprimir_entero
+    lea     rdi, [rel campo_promedio]
+    mov     esi, campo_promedio_len
+    call    escribir
+    cmp     byte [rbx + REC_MODALIDAD], 'T'
+    jne     .promedio_intentos
+    mov     rdi, [rbx + REC_METRICA]
+    call    imprimir_entero
+    lea     rdi, [rel sufijo_segundos]
+    jmp     .sufijo_promedio
+.promedio_intentos:
+    mov     rdi, [rbx + REC_INTENTOS]
+    call    imprimir_entero
+    lea     rdi, [rel sufijo_intentos]
+.sufijo_promedio:
+    mov     esi, 1
+    call    escribir
+    lea     rdi, [rel campo_fecha]
+    mov     esi, campo_fecha_len
+    call    escribir
+    mov     rdi, [rbx + REC_EPOCH]
+    call    imprimir_fecha_utc
+    lea     rdi, [rel campo_rango]
+    mov     esi, campo_rango_len
+    call    escribir
+    mov     rdi, [rbx + REC_INFERIOR]
+    call    imprimir_entero
+    lea     rdi, [rel separador_guion]
+    mov     esi, 1
+    call    escribir
+    mov     rdi, [rbx + REC_SUPERIOR]
+    call    imprimir_entero
+    lea     rdi, [rel campo_resultado]
+    mov     esi, campo_resultado_len
+    call    escribir
+    cmp     byte [rbx + REC_RESULTADO], 0
+    je      .resultado_perdido
+    lea     rdi, [rel texto_ganada]
+    mov     esi, texto_ganada_len
+    jmp     .imprimir_resultado
+.resultado_perdido:
+    lea     rdi, [rel texto_perdida]
+    mov     esi, texto_perdida_len
+.imprimir_resultado:
+    call    escribir
+    lea     rdi, [rel nueva_linea]
+    mov     esi, 1
+    call    escribir
+    pop     rbx
+    ret
+
+; imprimir_fecha_utc(RDI=epoch segundos) -> DD/MM/YYYY HH:MM:SS en UTC.
+imprimir_fecha_utc:
     push    rbx
     push    r12
     push    r13
     push    r14
     push    r15
-    sub     rsp, 24                 ; locals first/last y alineación antes de CALL.
-    mov     r12, rdi                ; Modalidad seleccionada.
-    mov     r13, rsi                ; Título.
-    mov     r14, rdx                ; Longitud del título.
-    mov     qword [rsp], -1         ; Índice inicial (sentinela).
-    mov     qword [rsp + 8], 0      ; Último índice del grupo.
-    xor     r15d, r15d
-.buscar_grupo:
-    cmp     r15, [rel cantidad_registros]
-    jae     .grupo_encontrado
-    mov     rax, r15
-    imul    rax, TAM_REGISTRO_MEMORIA
-    lea     rbx, [rel registros]
-    add     rbx, rax
-    cmp     byte [rbx + REC_MODALIDAD], r12b
-    jne     .siguiente_registro
-    cmp     qword [rsp], -1
-    jne     .actualizar_ultimo
-    mov     [rsp], r15
-.actualizar_ultimo:
-    mov     [rsp + 8], r15
-.siguiente_registro:
+    sub     rsp, 32                 ; Guarda componentes y conserva alineación.
+    mov     rax, rdi
+    xor     edx, edx
+    mov     r8d, 86400
+    div     r8                      ; Días completos y segundos del día.
+    mov     r13, rax                ; Días desde 01/01/1970.
+    mov     r14, rdx                ; Segundos transcurridos hoy.
+    mov     r12d, 1970              ; Año civil inicial UTC.
+.calcular_anio:
+    mov     r8d, 365
+    mov     eax, r12d
+    xor     edx, edx
+    mov     ecx, 4
+    div     rcx
+    test    rdx, rdx
+    jnz     .dias_anio_listos
+    mov     eax, r12d
+    xor     edx, edx
+    mov     ecx, 100
+    div     rcx
+    test    rdx, rdx
+    jnz     .anio_bisiesto
+    mov     eax, r12d
+    xor     edx, edx
+    mov     ecx, 400
+    div     rcx
+    test    rdx, rdx
+    jnz     .dias_anio_listos
+.anio_bisiesto:
+    mov     r8d, 366
+.dias_anio_listos:
+    cmp     r13, r8
+    jb      .anio_encontrado
+    sub     r13, r8
+    inc     r12d
+    jmp     .calcular_anio
+.anio_encontrado:
+    mov     [rsp + 24], r8d        ; 366 marca año bisiesto para febrero.
+    mov     r15d, 1                ; Mes 1..12.
+.calcular_mes:
+    lea     rbx, [rel mes_dias]
+    movzx   ebx, byte [rbx + r15 - 1]
+    cmp     r15, 2
+    jne     .dias_mes_listos
+    cmp     dword [rsp + 24], 366
+    jne     .dias_mes_listos
+    inc     ebx
+.dias_mes_listos:
+    cmp     r13, rbx
+    jb      .mes_encontrado
+    sub     r13, rbx
     inc     r15
-    jmp     .buscar_grupo
-.grupo_encontrado:
-    cmp     qword [rsp], -1
-    je      .fin_grupo
-    mov     rdi, r13
-    mov     rsi, r14
+    jmp     .calcular_mes
+.mes_encontrado:
+    inc     r13
+    mov     [rsp], r13             ; Día del mes.
+    mov     rax, r14
+    xor     edx, edx
+    mov     r8d, 3600
+    div     r8
+    mov     [rsp + 8], rax         ; Hora.
+    mov     rax, rdx
+    xor     edx, edx
+    mov     r8d, 60
+    div     r8
+    mov     [rsp + 16], rax        ; Minuto.
+    mov     [rsp + 24], rdx        ; Segundo.
+
+    mov     rdi, [rsp]
+    call    imprimir_dos_digitos
+    lea     rdi, [rel separador_barra]
+    mov     esi, 1
     call    escribir
-    mov     r15, [rsp]
-.mostrar_registro:
-    mov     rax, r15
-    imul    rax, TAM_REGISTRO_MEMORIA
-    lea     rbx, [rel registros]
-    add     rbx, rax
-    cmp     r15, [rsp]
-    je      .mejor
-    cmp     r15, [rsp + 8]
-    je      .peor
-    lea     rdi, [rel color_amarillo]
-    mov     esi, 5
-    jmp     .color
-.mejor:
-    lea     rdi, [rel color_verde]
-    mov     esi, 5
-    jmp     .color
-.peor:
-    lea     rdi, [rel color_rojo]
-    mov     esi, 5
-.color:
+    mov     rdi, r15
+    call    imprimir_dos_digitos
+    lea     rdi, [rel separador_barra]
+    mov     esi, 1
     call    escribir
-    mov     rdi, rbx
-    call    imprimir_registro
-    lea     rdi, [rel reset_color]
-    mov     esi, 4
+    mov     rdi, r12
+    call    imprimir_entero
+    lea     rdi, [rel espacio]
+    mov     esi, 1
     call    escribir
-    cmp     r15, [rsp + 8]
-    jae     .fin_grupo
-    inc     r15
-    jmp     .mostrar_registro
-.fin_grupo:
-    add     rsp, 24
+    mov     rdi, [rsp + 8]
+    call    imprimir_dos_digitos
+    lea     rdi, [rel separador_dos_puntos]
+    mov     esi, 1
+    call    escribir
+    mov     rdi, [rsp + 16]
+    call    imprimir_dos_digitos
+    lea     rdi, [rel separador_dos_puntos]
+    mov     esi, 1
+    call    escribir
+    mov     rdi, [rsp + 24]
+    call    imprimir_dos_digitos
+    add     rsp, 32
     pop     r15
     pop     r14
     pop     r13
     pop     r12
     pop     rbx
-    pop     rbp
     ret
 
-; imprimir_registro(RDI=puntero a registro de 48 bytes).
-imprimir_registro:
-    push    rbx
-    mov     rbx, rdi
-    lea     rdi, [rel etiqueta_intentos]
-    mov     esi, etiqueta_intentos_len
-    call    escribir
-    mov     rdi, [rbx + REC_INTENTOS]
-    call    imprimir_entero
-    lea     rdi, [rel etiqueta_metrica]
-    mov     esi, etiqueta_metrica_len
-    call    escribir
-    mov     rdi, [rbx + REC_METRICA]
-    call    imprimir_entero
-    lea     rdi, [rel etiqueta_rango]
-    mov     esi, etiqueta_rango_len
-    call    escribir
-    mov     rdi, [rbx + REC_INFERIOR]
-    call    imprimir_entero
-    lea     rdi, [rel separador_rango]
+; imprimir_dos_digitos(RDI=0..99) conserva ceros iniciales en fecha/hora.
+imprimir_dos_digitos:
+    mov     rax, rdi
+    xor     edx, edx
+    mov     ecx, 10
+    div     rcx
+    add     al, '0'
+    add     dl, '0'
+    mov     [rel buffer_dos_digitos], al
+    mov     [rel buffer_dos_digitos + 1], dl
+    sub     rsp, 8                  ; Alinea antes de llamar a escribir.
+    lea     rdi, [rel buffer_dos_digitos]
     mov     esi, 2
     call    escribir
-    mov     rdi, [rbx + REC_SUPERIOR]
-    call    imprimir_entero
-    cmp     byte [rbx + REC_RESULTADO], 0
-    je      .perdida
-    lea     rdi, [rel resultado_ganado]
-    mov     esi, resultado_ganado_len
-    jmp     .resultado
-.perdida:
-    lea     rdi, [rel resultado_perdido]
-    mov     esi, resultado_perdido_len
-.resultado:
-    call    escribir
-    lea     rdi, [rel etiqueta_fecha]
-    mov     esi, etiqueta_fecha_len
-    call    escribir
-    mov     rdi, [rbx + REC_EPOCH]
-    call    imprimir_entero
-    lea     rdi, [rel nueva_linea]
-    mov     esi, 1
-    call    escribir
-    pop     rbx
+    add     rsp, 8
     ret

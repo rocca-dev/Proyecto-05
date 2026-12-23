@@ -10,7 +10,7 @@ section .data
         db 27, "[33m", "  2. Modo desafio", 10
         db 27, "[35m", "  3. Modo contrarreloj", 10
         db 27, "[36m", "  4. Mostrar puntuaciones", 10
-        db 27, "[31m", "  0. Salir", 10
+        db 27, "[31m", "  5. Salir", 10
         db 27, "[0m"
     menu_completo_len equ $ - menu_completo
     prompt_opcion db "Opcion: "
@@ -26,15 +26,15 @@ mostrar_menu:
     mov     esi, menu_completo_len
     jmp     escribir                ; Tail call: reutiliza retorno del llamador.
 
-; leer_opcion_menu() muestra el menú y acepta exclusivamente 0..4.
+; leer_opcion_menu() muestra el menú y acepta exclusivamente 1..5.
 ; Devuelve la opción validada en RAX; entradas incorrectas se vuelven a pedir.
 leer_opcion_menu:
     push    rbx                     ; Alinea RSP para las llamadas ABI.
     call    mostrar_menu
     lea     rdi, [rel prompt_opcion]
     mov     esi, prompt_opcion_len
-    xor     edx, edx
-    mov     ecx, 4
+    mov     edx, 1
+    mov     ecx, 5
     call    leer_entero_rango
     pop     rbx
     ret

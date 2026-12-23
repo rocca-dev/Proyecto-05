@@ -20,11 +20,11 @@ make
 
 Luego comprobar cada ruta:
 
-1. Menú: opciones inválidas, retorno al menú y salida con `0`.
-2. Clásico: rango unitario, pistas, acierto y persistencia.
-3. Desafío: victoria, agotamiento de intentos y persistencia de ambos resultados.
-4. Contrarreloj: victoria, vencimiento mientras espera, entrada parcial y limpieza de terminal.
-5. Puntuaciones: archivo ausente/vacío, registro corrupto, orden por modalidad y colores.
+1. Menú: opciones inválidas, retorno al menú y salida con `5`.
+2. Clásico: ordinal de intento, rango unitario, pistas, objetivo final, pausa Enter y persistencia.
+3. Desafío: restantes antes de cada jugada, ordinal, victoria/derrota, objetivo final, pausa y persistencia.
+4. Contrarreloj: ordinal/temporizador, victoria y timeout con objetivo, pausa, entrada parcial y limpieza de terminal.
+5. Puntuaciones: archivo ausente/vacío, registro corrupto, orden global por intentos, rótulos, fecha legible y colores.
 6. Sonido: con y sin `/usr/bin/aplay`.
 
 ## Restricción del entorno actual

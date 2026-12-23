@@ -29,6 +29,7 @@ global jugar_clasico
 extern escribir, validar_rango, generar_aleatorio
 extern leer_entero_rango, imprimir_entero, registrar_partida, advertir_error_guardado
 extern reproducir_sonido
+extern mostrar_numero_intento, esperar_enter
 
 ; jugar_clasico() -> RAX=ESTADO_OK al completar la partida.
 ; RBX objetivo, R12 inferior, R13 superior, R14 semilla y R15 intentos.
@@ -83,6 +84,9 @@ jugar_clasico:
     mov     rbx, rax
 
 .intento:
+    mov     rdi, r15
+    inc     rdi
+    call    mostrar_numero_intento
     lea     rdi, [rel p_adivina]
     mov     esi, p_adivina_len
     mov     rdx, r12
@@ -139,6 +143,7 @@ jugar_clasico:
     xor     eax, eax
     jmp     .salir
 .salir:
+    call    esperar_enter
     pop     r15
     pop     r14
     pop     r13

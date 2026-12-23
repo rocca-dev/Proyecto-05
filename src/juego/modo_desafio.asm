@@ -36,6 +36,7 @@ global jugar_desafio
 extern escribir, validar_rango, generar_aleatorio
 extern leer_entero_rango, imprimir_entero, registrar_partida, advertir_error_guardado
 extern reproducir_sonido
+extern mostrar_numero_intento, esperar_enter
 
 ; jugar_desafio() -> RAX=ESTADO_OK tras completar victoria o derrota.
 ; RBX objetivo, R12 inferior, R13 superior, R14 semilla,
@@ -92,6 +93,18 @@ jugar_desafio:
     mov     rbx, rax
 
 .ronda:
+    lea     rdi, [rel msg_restantes]
+    mov     esi, msg_restantes_len
+    call    escribir
+    mov     rdi, r15
+    sub     rdi, rbp
+    call    imprimir_entero
+    lea     rdi, [rel salto]
+    mov     esi, 1
+    call    escribir
+    mov     rdi, rbp
+    inc     rdi
+    call    mostrar_numero_intento
     lea     rdi, [rel p_intento]
     mov     esi, p_intento_len
     mov     rdx, r12
@@ -110,15 +123,6 @@ jugar_desafio:
     mov     esi, msg_mayor_len
     call    escribir
 .comprobar_restantes:
-    lea     rdi, [rel msg_restantes]
-    mov     esi, msg_restantes_len
-    call    escribir
-    mov     rdi, r15
-    sub     rdi, rbp
-    call    imprimir_entero
-    lea     rdi, [rel salto]
-    mov     esi, 1
-    call    escribir
     cmp     rbp, r15
     jb      .ronda
 
@@ -166,6 +170,14 @@ jugar_desafio:
     call    escribir
     mov     rdi, rbp
     call    imprimir_entero
+    lea     rdi, [rel salto]
+    mov     esi, 1
+    call    escribir
+    lea     rdi, [rel msg_numero]
+    mov     esi, msg_numero_len
+    call    escribir
+    mov     rdi, rbx
+    call    imprimir_entero
     lea     rdi, [rel reset_color]
     mov     esi, 4
     call    escribir
@@ -183,6 +195,7 @@ jugar_desafio:
     lea     rdi, [rel salto]
     mov     esi, 1
     call    escribir
+    call    esperar_enter
     xor     eax, eax
     add     rsp, 8
     pop     r15

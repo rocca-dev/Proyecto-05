@@ -40,7 +40,7 @@ Los procedimientos siguen System V AMD64. Los seis primeros argumentos se pasan 
 
 ## Puntuaciones
 
-La clasificación se separa por modalidad para no comparar unidades incompatibles. En cada modo se ordenan victorias antes que derrotas y luego por menos intentos; en Contrarreloj, más segundos restantes desempata. El registro persiste fecha/hora como segundos Unix UTC, rango y resultado. El formato implementado es `modalidad;intentos;metrica;inferior;superior;resultado;epoch_utc`.
+La lista se ordena globalmente por intentos ascendentes. Los empates se resuelven con victoria antes que derrota, modalidad y, dentro de Contrarreloj, segundos restantes descendentes. La fecha se conserva como epoch UTC en disco y se imprime en pantalla como `DD/MM/YYYY HH:MM:SS`. El formato persistente es `modalidad;intentos;metrica;inferior;superior;resultado;epoch_utc`.
 
 ## Decisiones pendientes
 

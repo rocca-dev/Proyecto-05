@@ -10,8 +10,8 @@ extern mostrar_puntuaciones
 _start:
  .menu_principal:
     call    leer_opcion_menu
-    test    rax, rax
-    jz      .salir
+    cmp     rax, 5
+    je      .salir
     cmp     rax, 1
     je      .clasico
     cmp     rax, 2

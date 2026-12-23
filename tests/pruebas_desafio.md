@@ -11,7 +11,7 @@ make
 
 | Caso | Entradas / acciones | Resultado esperado |
 |---|---|---|
-| Victoria inmediata | rango `9..9`, semilla `1`, máximo `1`, intento `9` | Victoria, 1 intento usado |
+| Victoria inmediata | rango `9..9`, semilla `1`, máximo `1`, intento `9`, luego Enter | Victoria, 1 intento usado, revela objetivo y espera Enter |
 | Derrota | rango `1..2147483647`, máximo `2`, ingresar dos valores distintos arbitrarios | Termina tras 2 fallos, muestra intentos usados y objetivo (probabilidad de acierto accidental muy baja) |
 | Pistas y restantes | rango `1..50`, máximo `3`, fallar una vez | Pista mayor/menor y muestra 2 restantes |
 | Máximo inválido | máximo `0` o `1000001`, luego `4` | Rechaza y vuelve a solicitar el máximo |

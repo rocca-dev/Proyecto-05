@@ -10,6 +10,7 @@ Este documento explica la memoria que ya existe en `src/main.asm`, `src/entrada/
 - `.bss` en `temporizador.asm` reserva `reloj_ts` (16 bytes como `timespec`), `descriptor_poll` (4 bytes), dos campos de 16 bits para eventos/resultado, un byte temporal y un buffer de entrada temporizada de 128 bytes.
 - `.bss` en `estadisticas/archivos.asm` reserva 160 bytes para serializar una línea, 32 bytes para dígitos temporales y 4096 bytes para leer el archivo.
 - `.bss` en `estadisticas/puntuaciones.asm` reserva `25 × 48 = 1200` bytes para registros parseados. `ordenamiento.asm` reserva un registro temporal de 48 bytes para inserción estable.
+- `estadisticas/puntuaciones.asm` añade `buffer_dos_digitos` de 2 bytes para emitir día, mes, hora, minuto y segundo con cero inicial cuando corresponde.
 - `interfaz/menu.asm` y `interfaz_sonido/sonidos.asm` guardan cadenas y vectores `argv` en `.data`; los punteros `dq` de `execve` apuntan a rutas terminadas en NUL. No reservan buffers grandes ni usan asignación dinámica.
 - `.data` en `modo_clasico.asm` contiene prompts y mensajes con longitudes calculadas por `equ`.
 - Los modos no reservan buffers propios: usan `buffer_numero` (128 bytes) y `buffer_decimal` (32 bytes) centrales dentro de `validaciones.asm`. Eso evita duplicar reservas; el programa llama estas rutinas secuencialmente.
@@ -44,6 +45,8 @@ Al vencer el tiempo, el modo ejecuta `ioctl(TCFLSH, TCIFLUSH)` para eliminar una
 `cargar_archivo_puntos` llena `buffer_archivo` hasta 4096 bytes, EOF o capacidad. `cargar_registros_parseados` recorre los bytes devueltos sin asumir NUL, valida modalidad, delimitadores, números y resultado, y solo cuenta una fila después de completar sus siete campos. Los registros se almacenan en slots de 48 bytes: modalidad en offset 0, resultado en 1, intentos en 8, métrica en 16, límites en 24/32 y epoch UTC en 40. El arreglo se ordena in-place; `registro_temporal` conserva una fila durante cada inserción.
 
 El módulo de sonidos llama `fork`; el hijo usa `execve` con `argv` estático para ejecutar `/usr/bin/aplay -q recursos/<sonido>.wav`; el padre usa `wait4` y recupera el PID guardado en `R12`. `R12` se preserva según ABI. Si el reproductor o el WAV no existe, el hijo sale con 127 y el juego continúa. La reproducción dura lo que dura el WAV y por eso el padre espera antes de volver al menú.
+
+`esperar_enter` reutiliza `buffer_numero` después de imprimir el mensaje final; no reserva un segundo buffer. `mostrar_numero_intento` conserva el ordinal en `RBX` mientras imprime el prefijo y el número. La conversión de epoch a fecha civil usa 32 bytes locales del stack en `imprimir_fecha_utc`; mantiene año/mes/día y hora en registros y completa el formato con el buffer de 2 bytes.
 
 ## Pila y registros
 

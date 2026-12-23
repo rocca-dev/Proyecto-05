@@ -1,4 +1,4 @@
-; Orden estable de registros por modalidad y criterio propio de cada modalidad.
+; Orden estable global por intentos, con desempates documentados.
 %include "src/comunes/constantes.inc"
 
 section .bss
@@ -7,9 +7,8 @@ section .bss
 section .text
 global ordenar_registros
 
-; ordenar_registros(RDI=array, RSI=cantidad) ordena in-place mediante inserción.
-; C/D: victorias primero, luego menos intentos. T: victorias, menos intentos,
-; y más segundos restantes como desempate. No mezcla métricas entre modos.
+; ordenar_registros(RDI=array, RSI=cantidad) ordena globalmente por intentos.
+; En empate pone victorias antes; luego modalidad y, en T, más tiempo restante.
 ordenar_registros:
     push    rbx
     push    r12
@@ -36,17 +35,17 @@ ordenar_registros:
     dec     rax
     imul    rax, TAM_REGISTRO_MEMORIA
     lea     rbx, [r12 + rax]        ; Registro anterior al hueco actual.
-    mov     al, [rel registro_temporal + REC_MODALIDAD]
-    cmp     al, [rbx + REC_MODALIDAD]
-    jb      .desplazar
+    mov     rax, [rel registro_temporal + REC_INTENTOS]
+    cmp     rax, [rbx + REC_INTENTOS]
+    jb      .desplazar              ; La métrica primaria es global: intentos.
     ja      .insertar
     mov     al, [rel registro_temporal + REC_RESULTADO]
     cmp     al, [rbx + REC_RESULTADO]
-    ja      .desplazar              ; Victoria (1) antes que derrota (0).
+    ja      .desplazar              ; Desempate: victoria antes de derrota.
     jb      .insertar
-    mov     rax, [rel registro_temporal + REC_INTENTOS]
-    cmp     rax, [rbx + REC_INTENTOS]
-    jb      .desplazar              ; Menos intentos es mejor dentro del grupo.
+    mov     al, [rel registro_temporal + REC_MODALIDAD]
+    cmp     al, [rbx + REC_MODALIDAD]
+    jb      .desplazar              ; Desempate determinista entre modalidades.
     ja      .insertar
     cmp     byte [rel registro_temporal + REC_MODALIDAD], 'T'
     jne     .insertar              ; Clásico/Desafío quedan estables en empate.

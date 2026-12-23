@@ -11,8 +11,8 @@ make
 
 | Caso | Entradas / acciones | Resultado esperado |
 |---|---|---|
-| Victoria | Tiempo `30`, rango unitario `4..4`, semilla `1`, intento `4` | Acierto, intentos y segundos restantes |
-| Vencimiento esperando | Tiempo `2`, rango amplio; no ingresar intento hasta que venza | Termina sin bloqueo, 0 intentos y 0 segundos restantes |
+| Victoria | Tiempo `30`, rango unitario `4..4`, semilla `1`, intento `4`, luego Enter | Acierto, intentos, segundos restantes, objetivo y pausa |
+| Vencimiento esperando | Tiempo `2`, rango amplio; no ingresar intento hasta que venza, luego Enter | Termina sin bloqueo, muestra objetivo, 0 intentos y 0 segundos restantes; espera Enter |
 | Entrada parcial | Tiempo `2`, escribir algunos dígitos sin Enter y esperar | Vence; `TCIFLUSH` descarta la entrada parcial antes del menú |
 | Error numérico | Dentro del plazo, escribir `abc` | Rechaza y vuelve a solicitar intento; el plazo sigue corriendo |
 | Límite inválido | Tiempo `0` o `86401`, luego `5` | Rechaza el límite y vuelve a solicitarlo antes de iniciar reloj |
